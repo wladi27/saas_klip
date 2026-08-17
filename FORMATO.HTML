@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Documentos CxC y CxP - Venezuela</title>
+
+    <!-- Tailwind CSS vía CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome para iconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+    <!-- Librería html2pdf.js para generar PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js">
+    </script>
+
+    <style>
+        /* Estilos personalizados para el documento */
+        .documento-pdf {
+            font-family: 'Arial', 'Helvetica', sans-serif;
+            background: white;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 30px 35px;
+        }
+
+        .bg-header-primary {
+            background: linear-gradient(135deg, #0f1a2e 0%, #1a3c5e 100%);
+        }
+
+        .bg-header-secondary {
+            background: #e8edf3;
+        }
+
+        .border-venezuela {
+            border: 1px solid #1a3c5e;
+        }
+
+        .badge-estatus {
+            padding: 3px 14px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            display: inline-block;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-vigente {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #b7d7c4;
+        }
+
+        .badge-vencido {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .badge-pagado {
+            background: #cce5ff;
+            color: #004085;
+            border: 1px solid #b8d4f0;
+        }
+
+        .badge-pendiente {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        .badge-parcial {
+            background: #e8daef;
+            color: #6c3483;
+            border: 1px solid #d7bde2;
+        }
+
+        .badge-especial {
+            background: #d6eaf8;
+            color: #1a5276;
+            border: 1px solid #aed6f1;
+        }
+
+        .texto-legal {
+            font-size: 7px;
+            color: #6b7280;
+        }
+
+        .sello-agua {
+            opacity: 0.06;
+            position: absolute;
+            font-size: 80px;
+            font-weight: 900;
+            color: #1a3c5e;
+            transform: rotate(-25deg);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .contenido-relativo {
+            position: relative;
+            z-index: 1;
+        }
+
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            .documento-pdf {
+                padding: 20px 25px;
+            }
+        }
+
+        /* Animación de carga */
+        #loading {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        #loading .spinner {
+            border: 6px solid #f3f3f3;
+            border-top: 6px solid #1a3c5e;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        #loading p {
+            color: white;
+            margin-top: 20px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== LOADING OVERLAY ===== -->
+    <div id="loading">
+        <div class="spinner"></div>
+        <p>Generando documento PDF...</p>
+        <p class="text-sm text-gray-300 mt-2">Por favor espera</p>
+    </div>
+
+    <!-- ===== BOTONES DE ACCIÓN ===== -->
+    <div class="fixed top-4 right-4 z-50 flex flex-col gap-2 no-print">
+        <button onclick="generarPDF('cxC')" class="bg-[#1a3c5e] hover:bg-[#2a5c7e] text-white font-semibold py-2.5 px-5 rounded-lg shadow-lg transition duration-200 text-sm flex items-center gap-2">
+            <i class="fas fa-file-invoice"></i> CxC
+        </button>
+        <button onclick="generarPDF('cxP')" class="bg-[#1a3c5e] hover:bg-[#2a5c7e] text-white font-semibold py-2.5 px-5 rounded-lg shadow-lg transition duration-200 text-sm flex items-center gap-2">
+            <i class="fas fa-file-invoice-dollar"></i> CxP
+        </button>
+        <button onclick="generarPDF('ambos')" class="bg-green-700 hover:bg-green-800 text-white font-semibold py-2.5 px-5 rounded-lg shadow-lg transition duration-200 text-sm flex items-center gap-2">
+            <i class="fas fa-layer-group"></i> Ambos
+        </button>
+        <button onclick="window.print()" class="bg-gray-600 hover:bg-gray-700 text-white font-semibold py-2.5 px-5 rounded-lg shadow-lg transition duration-200 text-sm flex items-center gap-2">
+            <i class="fas fa-print"></i> Imprimir
+        </button>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- ===== DOCUMENTO 1: CUENTAS POR COBRAR (CxC) ===== -->
+    <!-- ============================================================ -->
+    <div id="documentoCxC" class="documento-pdf shadow-2xl rounded-xl my-8 border border-gray-200">
+
+        <!-- SELLO DE AGUA -->
+        <div class="sello-agua">CxC</div>
+
+        <div class="contenido-relativo">
+
+            <!-- ===== ENCABEZADO ===== -->
+            <div class="bg-header-primary text-white -mx-8 -mt-8 px-8 py-5 rounded-t-xl flex justify-between items-center">
+                <div>
+                    <div class="flex items-center gap-3">
+                        <i class="fas fa-building text-3xl text-blue-300"></i>
+                        <div>
+                            <h1 class="text-2xl font-bold tracking-wide">EMPRESA X, C.A.</h1>
+                            <p class="text-sm text-blue-200">RIF: J-12345678-9</p>
+                        </div>
+                    </div>
+                    <p class="text-xs text-blue-300 mt-1">NIT: 12345678 · Tel: 0212-555-1212</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-lg font-bold">CUENTAS POR COBRAR</p>
+                    <p class="text-sm text-blue-200">Documento N°: <span class="font-bold text-white">CxC-2026-0001</span></p>
+                    <p class="text-xs text-blue-300">Fecha: 06/08/2026</p>
+                </div>
+            </div>
+
+            <!-- ===== DATOS DEL CLIENTE ===== -->
+            <div class="mt-6 grid grid-cols-2 gap-4 bg-gray-50 p-4 rounded-lg border border-gray-200">
+                <div class="col-span-2">
+                    <h3 class="font-bold text-[#1a3c5e] text-sm flex items-center gap-2">
+                        <i class="fas fa-user-circle text-[#1a3c5e]"></i> DATOS DEL CLIENTE
+                    </h3>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Razón Social</p>
+                    <p class="font-semibold text-sm">Cliente A, C.A.</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">RIF</p>
+                    <p class="font-semibold text-sm font-mono">J-98765432-1</p>
+                </div>
+                <div class="col-span-2">
+                    <p class="text-xs text-gray-500">Dirección Fiscal</p>
+                    <p class="font-semibold text-sm">Av. Principal, Edif. Centro, Piso 3, Caracas, Venezuela</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Teléfono</p>
+                    <p class="font-semibold text-sm">0212-555-1212</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Correo Electrónico</p>
+                    <p class="font-semibold text-sm">clienteA@correo.com</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Sector / Industria</p>
+                    <p class="font-semibold text-sm">Comercio</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Condición</p>
+                    <p class="font-semibold text-sm"><span class="badge-estatus badge-especial">Contribuyente Especial</span></p>
+                </div>
+            </div>
+
+            <!-- ===== DATOS DEL DOCUMENTO ===== -->
+            <div class="mt-4 grid grid-cols-4 gap-3 bg-blue-50 p-4 rounded-lg border border-blue-200">
+                <div class="col-span-4">
+                    <h3 class="font-bold text-[#1a3c5e] text-sm flex items-center gap-2">
+                        <i class="fas fa-file-invoice text-[#1a3c5e]"></i> DATOS DEL DOCUMENTO
+                    </h3>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">N° Factura</p>
+                    <p class="font-bold text-sm text-[#1a3c5e]">00123</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">N° Control SENIAT</p>
+                    <p class="font-bold text-sm text-[#1a3c5e]">A-2026-000123</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Tipo de Operación</p>
+                    <p class="font-semibold text-sm">Venta de Mercancía</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Condiciones de Pago</p>
+                    <p class="font-semibold text-sm">Crédito 30 días</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Fecha Emisión</p>
+                    <p class="font-semibold text-sm">15/07/2026</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Fecha Vencimiento</p>
+                    <p class="font-semibold text-sm">14/08/2026</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Días de Crédito</p>
+                    <p class="font-semibold text-sm">30 días</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">N° Orden de Compra</p>
+                    <p class="font-semibold text-sm">OC-2026-0456</p>
+                </div>
+            </div>
+
+            <!-- ===== DETALLE DE LA OPERACIÓN ===== -->
+            <div class="mt-4">
+                <h3 class="font-bold text-[#1a3c5e] text-sm flex items-center gap-2 mb-2">
+                    <i class="fas fa-list-ul text-[#1a3c5e]"></i> DETALLE DE LA OPERACIÓN
+                </h3>
+                <table class="w-full text-sm border-collapse">
+                    <thead>
+                        <tr class="bg-[#1a3c5e] text-white">
+                            <th class="border border-[#1a3c5e] px-3 py-2 text-left">Descripción del Bien/Servicio</th>
+                            <th class="border border-[#1a3c5e] px-3 py-2 text-right">Cantidad</th>
+                            <th class="border border-[#1a3c5e] px-3 py-2 text-right">Precio Unitario</th>
+                            <th class="border border-[#1a3c5e] px-3 py-2 text-right">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="border border-gray-300 px-3 py-2">Producto X - Lote 2026-01</td>
+                            <td class="border border-gray-300 px-3 py-2 text-right">50</td>
+                            <td class="border border-gray-300 px-3 py-2 text-right">$ 100.00</td>
+                            <td class="border border-gray-300 px-3 py-2 text-right font-bold">$ 5,000.00</td>
+                        </tr>
+                        <tr>
+                            <td class="border border-gray-300 px-3 py-2">Producto Y - Lote 2026-02</td>
+                            <td class="border border-gray-300 px-3 py-2 text-right">30</td>
+                            <td class="border border-gray-300 px-3 py-2 text-right">$ 50.00</td>
+                            <td class="border border-gray-300 px-3 py-2 text-right font-bold">$ 1,500.00</td>
+                        </tr>
+                        <tr class="bg-gray-50">
+                            <td colspan="3" class="border border-gray-300 px-3 py-2 text-right font-bold">SUBTOTAL (Base Imponible)</td>
+                            <td class="border border-gray-300 px-3 py-2 text-right font-bold">$ 6,500.00</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- ===== INFORMACIÓN FINANCIERA ===== -->
+            <div class="mt-4 grid grid-cols-2 gap-3">
+                <div class="border border-gray-200 rounded-lg p-3 bg-gray-50">
+                    <h4 class="font-bold text-[#1a3c5e] text-xs uppercase tracking-wider mb-2">Datos de la Transacción</h4>
+                    <div class="grid grid-cols-2 gap-1 text-sm">
+                        <p class="text-gray-500">Moneda:</p>
+                        <p class="font-semibold">USD ($)</p>
+                        <p class="text-gray-500">Tasa BCV:</p>
+                        <p class="font-semibold">40,00 Bs/USD</p>
+                        <p class="text-gray-500">Fecha Tasa:</p>
+                        <p class="font-semibold">15/07/2026</p>
+                        <p class="text-gray-500">IVA (16%):</p>
+                        <p class="font-semibold">$ 800.00</p>
+                    </div>
+                </div>
+                <div class="border border-gray-200 rounded-lg p-3 bg-blue-50">
+                    <h4 class="font-bold text-[#1a3c5e] text-xs uppercase tracking-wider mb-2">Totales</h4>
+                    <div class="grid grid-cols-2 gap-1 text-sm">
+                        <p class="text-gray-500">Total Factura (USD):</p>
+                        <p class="font-bold text-[#1a3c5e]">$ 5,800.00</p>
+                        <p class="text-gray-500">Total Factura (Bs.):</p>
+                        <p class="font-bold text-[#1a3c5e]">Bs. 232.000,00</p>
+                        <p class="text-gray-500">Retención ISLR (3%):</p>
+                        <p class="font-semibold">$ 150.00</p>
+                        <p class="text-gray-500">Retención IVA (75%):</p>
+                        <p class="font-semibold">$ 600.00</p>
+                        <p class="text-gray-500 font-bold border-t pt-1">SALDO POR COBRAR:</p>
+                        <p class="font-bold text-green-700 border-t pt-1">$ 5,050.00</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== ESTADO DE COBRO ===== -->
+            <div class="mt-4 grid grid-cols-4 gap-3 bg-yellow-50 p-3 rounded-lg border border-yellow-200">
+                <div>
+                    <p class="text-xs text-gray-500">Saldo Pendiente</p>
+                    <p class="font-bold text-sm text-[#1a3c5e]">$ 5,050.00</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Total Abonado</p>
+                    <p class="font-semibold text-sm">$ 0.00</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Días de Atraso</p>
+                    <p class="font-semibold text-sm text-green-600">0 días</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Estatus</p>
+                    <p><span class="badge-estatus badge-vigente">Vigente</span></p>
+                </div>
+            </div>
+
+            <!-- ===== HISTORIAL DE COBROS ===== -->
+            <div class="mt-4">
+                <h3 class="font-bold text-[#1a3c5e] text-sm flex items-center gap-2 mb-2">
+                    <i class="fas fa-history text-[#1a3c5e]"></i> HISTORIAL DE COBROS
+                </h3>
+                <table class="w-full text-sm border-collapse">
+                    <thead>
+                        <tr class="bg-gray-200">
+                            <th class="border border-gray-300 px-3 py-1.5 text-left">Fecha</th>
+                            <th class="border border-gray-300 px-3 py-1.5 text-left">N° Recibo</th>
+                            <th class="border border-gray-300 px-3 py-1.5 text-right">Monto</th>
+                            <th class="border border-gray-300 px-3 py-1.5 text-left">Forma de Pago</th>
+                            <th class="border border-gray-300 px-3 py-1.5 text-right">Saldo Restante</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="5" class="border border-gray-300 px-3 py-4 text-center text-gray-400 text-sm">
+                                <i class="fas fa-inbox mr-2"></i> Sin movimientos registrados
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- ===== OBSERVACIONES ===== -->
+            <div class="mt-4">
+                <h3 class="font-bold text-[#1a3c5e] text-sm flex items-center gap-2 mb-1">
+                    <i class="fas fa-comment text-[#1a3c5e]"></i> OBSERVACIONES
+                </h3>
+                <div class="border border-gray-300 rounded-lg p-3 text-sm text-gray-600 min-h-[50px] bg-gray-50">
+                    Cliente con historial de pago puntual. Se recomienda seguimiento a 15 días del vencimiento.
+                </div>
+            </div>
+
+            <!-- ===== FIRMAS Y AUTORIZACIONES ===== -->
+            <div class="mt-6 grid grid-cols-3 gap-6 border-t border-gray-300 pt-4">
+                <div class="text-center">
+                    <p class="text-xs text-gray-500">Elaborado por</p>
+                    <div class="h-8 border-b border-gray-400 mt-1"></div>
+                    <p class="text-xs text-gray-400 mt-1">Fecha: ___/___/______</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-xs text-gray-500">Revisado por</p>
+                    <div class="h-8 border-b border-gray-400 mt-1"></div>
+                    <p class="text-xs text-gray-400 mt-1">Fecha: ___/___/______</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-xs text-gray-500">Autorizado por</p>
+                    <div class="h-8 border-b border-gray-400 mt-1"></div>
+                    <p class="text-xs text-gray-400 mt-1">Fecha: ___/___/______</p>
+                </div>
+            </div>
+
+            <!-- ===== PIE DE PÁGINA ===== -->
+            <div class="mt-6 pt-3 border-t-2 border-[#1a3c5e] flex justify-between items-center">
+                <div>
+                    <p class="text-xs font-mono text-gray-500">Documento: CxC-2026-0001</p>
+                    <p class="text-xs font-mono text-gray-500">Versión: 1.0</p>
+                </div>
+                <div class="text-center">
+                    <p class="texto-legal uppercase">Documento de uso interno - No constituye título de crédito</p>
+                    <p class="texto-legal mt-1">Este documento no es negociable ni transferible</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="w-16 h-16 bg-gray-200 border border-gray-300 flex items-center justify-center text-xs text-gray-400">
+                        <i class="fas fa-qrcode text-3xl"></i>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-xs font-mono text-gray-500">Código QR</p>
+                        <p class="text-xs font-mono text-gray-400">CxC-2026-0001</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- ===== DOCUMENTO 2: CUENTAS POR PAGAR (CxP) ===== -->
+    <!-- ============================================================ -->
+    <div id="documentoCxP" class="documento-pdf shadow-2xl rounded-xl my-8 border border-gray-200">
+
+        <!-- SELLO DE AGUA -->
+        <div class="sello-agua">CxP</div>
+
+        <div class="contenido-relativo">
+
+            <!-- ===== ENCABEZADO ===== -->
+            <div class="bg-header-primary text-white -mx-8 -mt-8 px-8 py-5 rounded-t-xl flex justify-between items-center">
+                <div>
+                    <div class="flex items-center gap-3">
+                        <i class="fas fa-building text-3xl text-blue-300"></i>
+                        <div>
+                            <h1 class="text-2xl font-bold tracking-wide">EMPRESA X, C.A.</h1>
+                            <p class="text-sm text-blue-200">RIF: J-12345678-9</p>
+                        </div>
+                    </div>
+                    <p class="text-xs text-blue-300 mt-1">NIT: 12345678 · Tel: 0212-555-1212</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-lg font-bold">CUENTAS POR PAGAR</p>
+                    <p class="text-sm text-blue-200">Documento N°: <span class="font-bold text-white">CxP-2026-0001</span></p>
+                    <p class="text-xs text-blue-300">Fecha: 06/08/2026</p>
+                </div>
+            </div>
+
+            <!-- ===== DATOS DEL PROVEEDOR ===== -->
+            <div class="mt-6 grid grid-cols-2 gap-4 bg-gray-50 p-4 rounded-lg border border-gray-200">
+                <div class="col-span-2">
+                    <h3 class="font-bold text-[#1a3c5e] text-sm flex items-center gap-2">
+                        <i class="fas fa-building text-[#1a3c5e]"></i> DATOS DEL PROVEEDOR
+                    </h3>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Razón Social</p>
+                    <p class="font-semibold text-sm">Proveedor X, S.A.</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">RIF</p>
+                    <p class="font-semibold text-sm font-mono">J-45678901-2</p>
+                </div>
+                <div class="col-span-2">
+                    <p class="text-xs text-gray-500">Dirección Fiscal</p>
+                    <p class="font-semibold text-sm">Calle 2, Edif. Industrial, Zona Norte, Valencia, Venezuela</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Teléfono</p>
+                    <p class="font-semibold text-sm">0241-555-3434</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Correo Electrónico</p>
+                    <p class="font-semibold text-sm">proveedorX@correo.com</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Sector / Industria</p>
+                    <p class="font-semibold text-sm">Manufactura</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Condición</p>
+                    <p class="font-semibold text-sm"><span class="badge-estatus badge-especial">Contribuyente Especial</span></p>
+                </div>
+            </div>
+
+            <!-- ===== DATOS DEL DOCUMENTO ===== -->
+            <div class="mt-4 grid grid-cols-4 gap-3 bg-red-50 p-4 rounded-lg border border-red-200">
+                <div class="col-span-4">
+                    <h3 class="font-bold text-[#1a3c5e] text-sm flex items-center gap-2">
+                        <i class="fas fa-file-invoice text-[#1a3c5e]"></i> DATOS DEL DOCUMENTO
+                    </h3>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">N° Factura</p>
+                    <p class="font-bold text-sm text-[#1a3c5e]">789-Z</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">N° Control SENIAT</p>
+                    <p class="font-bold text-sm text-[#1a3c5e]">001-2026-000789</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Tipo de Operación</p>
+                    <p class="font-semibold text-sm">Compra de Insumos</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Condiciones de Pago</p>
+                    <p class="font-semibold text-sm">Crédito 30 días</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Fecha Emisión</p>
+                    <p class="font-semibold text-sm">01/08/2026</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Fecha Vencimiento</p>
+                    <p class="font-semibold text-sm">31/08/2026</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Fecha Recepción</p>
+                    <p class="font-semibold text-sm">02/08/2026</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">N° Orden de Compra</p>
+                    <p class="font-semibold text-sm">OC-2026-0789</p>
+                </div>
+            </div>
+
+            <!-- ===== DETALLE DE LA OPERACIÓN ===== -->
+            <div class="mt-4">
+                <h3 class="font-bold text-[#1a3c5e] text-sm flex items-center gap-2 mb-2">
+                    <i class="fas fa-list-ul text-[#1a3c5e]"></i> DETALLE DE LA OPERACIÓN
+                </h3>
+                <table class="w-full text-sm border-collapse">
+                    <thead>
+                        <tr class="bg-[#1a3c5e] text-white">
+                            <th class="border border-[#1a3c5e] px-3 py-2 text-left">Descripción del Bien/Servicio</th>
+                            <th class="border border-[#1a3c5e] px-3 py-2 text-right">Cantidad</th>
+                            <th class="border border-[#1a3c5e] px-3 py-2 text-right">Precio Unitario</th>
+                            <th class="border border-[#1a3c5e] px-3 py-2 text-right">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="border border-gray-300 px-3 py-2">Insumo A - Lote 2026-03</td>
+                            <td class="border border-gray-300 px-3 py-2 text-right">100</td>
+                            <td class="border border-gray-300 px-3 py-2 text-right">$ 22.00</td>
+                            <td class="border border-gray-300 px-3 py-2 text-right font-bold">$ 2,200.00</td>
+                        </tr>
+                        <tr>
+                            <td class="border border-gray-300 px-3 py-2">Insumo B - Lote 2026-04</td>
+                            <td class="border border-gray-300 px-3 py-2 text-right">50</td>
+                            <td class="border border-gray-300 px-3 py-2 text-right">$ 15.00</td>
+                            <td class="border border-gray-300 px-3 py-2 text-right font-bold">$ 750.00</td>
+                        </tr>
+                        <tr class="bg-gray-50">
+                            <td colspan="3" class="border border-gray-300 px-3 py-2 text-right font-bold">SUBTOTAL (Base Imponible)</td>
+                            <td class="border border-gray-300 px-3 py-2 text-right font-bold">$ 2,950.00</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- ===== INFORMACIÓN FINANCIERA ===== -->
+            <div class="mt-4 grid grid-cols-2 gap-3">
+                <div class="border border-gray-200 rounded-lg p-3 bg-gray-50">
+                    <h4 class="font-bold text-[#1a3c5e] text-xs uppercase tracking-wider mb-2">Datos de la Transacción</h4>
+                    <div class="grid grid-cols-2 gap-1 text-sm">
+                        <p class="text-gray-500">Moneda:</p>
+                        <p class="font-semibold">USD ($)</p>
+                        <p class="text-gray-500">Tasa BCV:</p>
+                        <p class="font-semibold">41,00 Bs/USD</p>
+                        <p class="text-gray-500">Fecha Tasa:</p>
+                        <p class="font-semibold">01/08/2026</p>
+                        <p class="text-gray-500">IVA (16%):</p>
+                        <p class="font-semibold">$ 352.00</p>
+                    </div>
+                </div>
+                <div class="border border-gray-200 rounded-lg p-3 bg-red-50">
+                    <h4 class="font-bold text-[#1a3c5e] text-xs uppercase tracking-wider mb-2">Totales</h4>
+                    <div class="grid grid-cols-2 gap-1 text-sm">
+                        <p class="text-gray-500">Total Factura (USD):</p>
+                        <p class="font-bold text-[#1a3c5e]">$ 2,552.00</p>
+                        <p class="text-gray-500">Total Factura (Bs.):</p>
+                        <p class="font-bold text-[#1a3c5e]">Bs. 104.632,00</p>
+                        <p class="text-gray-500">Retención ISLR (1%):</p>
+                        <p class="font-semibold">$ 22.00</p>
+                        <p class="text-gray-500">Retención IVA (100%):</p>
+                        <p class="font-semibold">$ 352.00</p>
+                        <p class="text-gray-500">IGTF (3% sobre USD):</p>
+                        <p class="font-semibold">$ 66.00</p>
+                        <p class="text-gray-500 font-bold border-t pt-1">SALDO POR PAGAR:</p>
+                        <p class="font-bold text-red-700 border-t pt-1">$ 2,112.00</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== ESTADO DE PAGO ===== -->
+            <div class="mt-4 grid grid-cols-4 gap-3 bg-yellow-50 p-3 rounded-lg border border-yellow-200">
+                <div>
+                    <p class="text-xs text-gray-500">Saldo Pendiente</p>
+                    <p class="font-bold text-sm text-[#1a3c5e]">$ 2,112.00</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Total Pagado</p>
+                    <p class="font-semibold text-sm">$ 0.00</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Días de Atraso</p>
+                    <p class="font-semibold text-sm text-green-600">0 días</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Estatus</p>
+                    <p><span class="badge-estatus badge-pendiente">Pendiente</span></p>
+                </div>
+            </div>
+
+            <!-- ===== HISTORIAL DE PAGOS ===== -->
+            <div class="mt-4">
+                <h3 class="font-bold text-[#1a3c5e] text-sm flex items-center gap-2 mb-2">
+                    <i class="fas fa-history text-[#1a3c5e]"></i> HISTORIAL DE PAGOS
+                </h3>
+                <table class="w-full text-sm border-collapse">
+                    <thead>
+                        <tr class="bg-gray-200">
+                            <th class="border border-gray-300 px-3 py-1.5 text-left">Fecha</th>
+                            <th class="border border-gray-300 px-3 py-1.5 text-left">N° Comprobante</th>
+                            <th class="border border-gray-300 px-3 py-1.5 text-right">Monto</th>
+                            <th class="border border-gray-300 px-3 py-1.5 text-left">Forma de Pago</th>
+                            <th class="border border-gray-300 px-3 py-1.5 text-right">Saldo Restante</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="5" class="border border-gray-300 px-3 py-4 text-center text-gray-400 text-sm">
+                                <i class="fas fa-inbox mr-2"></i> Sin movimientos registrados
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- ===== APROBACIONES Y CONTROLES ===== -->
+            <div class="mt-4 grid grid-cols-3 gap-4 bg-gray-50 p-3 rounded-lg border border-gray-200">
+                <div>
+                    <p class="text-xs text-gray-500">N° Orden de Compra</p>
+                    <p class="font-semibold text-sm">OC-2026-0789</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">¿Requiere Autorización?</p>
+                    <p class="font-semibold text-sm text-green-600"><i class="fas fa-check-circle mr-1"></i> Sí</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Fecha de Autorización</p>
+                    <p class="font-semibold text-sm">___/___/______</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Aprobado por</p>
+                    <p class="font-semibold text-sm">___________________</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Prioridad de Pago</p>
+                    <p class="font-semibold text-sm text-red-600"><i class="fas fa-arrow-up mr-1"></i> Alta</p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Descuento por Pronto Pago</p>
+                    <p class="font-semibold text-sm text-green-600">2%</p>
+                </div>
+            </div>
+
+            <!-- ===== OBSERVACIONES ===== -->
+            <div class="mt-4">
+                <h3 class="font-bold text-[#1a3c5e] text-sm flex items-center gap-2 mb-1">
+                    <i class="fas fa-comment text-[#1a3c5e]"></i> OBSERVACIONES
+                </h3>
+                <div class="border border-gray-300 rounded-lg p-3 text-sm text-gray-600 min-h-[50px] bg-gray-50">
+                    Proveedor con descuento por pronto pago del 2%. Se recomienda programar pago antes del vencimiento para aprovechar el descuento.
+                </div>
+            </div>
+
+            <!-- ===== FIRMAS Y AUTORIZACIONES ===== -->
+            <div class="mt-6 grid grid-cols-3 gap-6 border-t border-gray-300 pt-4">
+                <div class="text-center">
+                    <p class="text-xs text-gray-500">Elaborado por</p>
+                    <div class="h-8 border-b border-gray-400 mt-1"></div>
+                    <p class="text-xs text-gray-400 mt-1">Fecha: ___/___/______</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-xs text-gray-500">Revisado por</p>
+                    <div class="h-8 border-b border-gray-400 mt-1"></div>
+                    <p class="text-xs text-gray-400 mt-1">Fecha: ___/___/______</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-xs text-gray-500">Autorizado por</p>
+                    <div class="h-8 border-b border-gray-400 mt-1"></div>
+                    <p class="text-xs text-gray-400 mt-1">Fecha: ___/___/______</p>
+                </div>
+            </div>
+
+            <!-- ===== PIE DE PÁGINA ===== -->
+            <div class="mt-6 pt-3 border-t-2 border-[#1a3c5e] flex justify-between items-center">
+                <div>
+                    <p class="text-xs font-mono text-gray-500">Documento: CxP-2026-0001</p>
+                    <p class="text-xs font-mono text-gray-500">Versión: 1.0</p>
+                </div>
+                <div class="text-center">
+                    <p class="texto-legal uppercase">Documento de uso interno - No constituye título de crédito</p>
+                    <p class="texto-legal mt-1">Este documento no es negociable ni transferible</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="w-16 h-16 bg-gray-200 border border-gray-300 flex items-center justify-center text-xs text-gray-400">
+                        <i class="fas fa-qrcode text-3xl"></i>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-xs font-mono text-gray-500">Código QR</p>
+                        <p class="text-xs font-mono text-gray-400">CxP-2026-0001</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- ===== JAVASCRIPT - GENERACIÓN DE PDF ===== -->
+    <!-- ============================================================ -->
+    <script>
+        /**
+         * Muestra overlay de carga
+         */
+        function showLoading() {
+            document.getElementById('loading').style.display = 'flex';
+        }
+
+        /**
+         * Oculta overlay de carga
+         */
+        function hideLoading() {
+            document.getElementById('loading').style.display = 'none';
+        }
+
+        /**
+         * Genera un PDF a partir de un elemento HTML
+         * @param {string} elementId - ID del elemento a convertir
+         * @param {string} fileName - Nombre del archivo PDF
+         */
+        function generarPDFDesdeElemento(elementId, fileName) {
+            const element = document.getElementById(elementId);
+            if (!element) {
+                alert('Error: No se encontró el elemento ' + elementId);
+                return;
+            }
+
+            showLoading();
+
+            const opt = {
+                margin: [0.3, 0.3, 0.3, 0.3],
+                filename: fileName,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: {
+                    scale: 2.5,
+                    useCORS: true,
+                    letterRendering: true,
+                    allowTaint: true,
+                    logging: false,
+                    windowHeight: element.scrollHeight,
+                    windowWidth: element.scrollWidth,
+                },
+                jsPDF: {
+                    unit: 'in',
+                    format: 'letter',
+                    orientation: 'portrait'
+                },
+                pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+            };
+
+            html2pdf()
+                .set(opt)
+                .from(element)
+                .save()
+                .then(() => {
+                    hideLoading();
+                })
+                .catch((error) => {
+                    console.error('Error al generar PDF:', error);
+                    hideLoading();
+                    alert('Ocurrió un error al generar el PDF. Revisa la consola para más detalles.');
+                });
+        }
+
+        /**
+         * Función principal que se llama desde los botones
+         * @param {string} tipo - 'cxC', 'cxP' o 'ambos'
+         */
+        function generarPDF(tipo) {
+            switch (tipo) {
+                case 'cxC':
+                    generarPDFDesdeElemento('documentoCxC', 'Cuentas_por_Cobrar_CxC_Venezuela.pdf');
+                    break;
+                case 'cxP':
+                    generarPDFDesdeElemento('documentoCxP', 'Cuentas_por_Pagar_CxP_Venezuela.pdf');
+                    break;
+                case 'ambos':
+                    generarPDFDesdeElemento('documentoCxC', 'Cuentas_por_Cobrar_CxC_Venezuela.pdf');
+                    setTimeout(() => {
+                        generarPDFDesdeElemento('documentoCxP', 'Cuentas_por_Pagar_CxP_Venezuela.pdf');
+                    }, 1500);
+                    break;
+                default:
+                    alert('Tipo de documento no válido.');
+            }
+        }
+
+        console.log('✅ Documentos CxC y CxP - Venezuela');
+        console.log('📄 Haz clic en los botones para generar los PDFs');
+        console.log('🖨️ O usa "Imprimir" para guardar como PDF desde el navegador');
+    </script>
+
+</body>
+</html>
